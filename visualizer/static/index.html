@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranking de Palabras</title>
+
+    <!-- D3.js v6 -->
+    <script src="https://d3js.org/d3.v6.min.js"></script>
+
+    <!-- Billboard.js v3 — CSS + JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/billboard.js@3/dist/billboard.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/billboard.js@3/dist/billboard.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            padding: 2rem;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 0.25rem;
+            font-size: 1.8rem;
+            color: #2c3e50;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.95rem;
+            color: #7f8c8d;
+            margin-bottom: 2rem;
+        }
+
+        #chart {
+            max-width: 960px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            padding: 1.5rem 3rem 1.5rem 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Ranking de Palabras en Tiempo Real</h1>
+    <p class="subtitle">Actualización automática desde el Miner</p>
+
+    <div id="chart"></div>
+
+    <script>
+        // ── Inicializar gráfico de barras vacío ──
+        const chart = bb.generate({
+            bindto: "#chart",
+            size: {
+                height: 450
+            },
+            data: {
+                columns: [
+                    ["Cantidad"]
+                ],
+                type: "bar",
+                colors: {
+                    Cantidad: "#3498db"
+                }
+            },
+            bar: {
+                width: { ratio: 0.6 }
+            },
+            axis: {
+                rotated: true,
+                x: {
+                    type: "category",
+                    categories: [],
+                    tick: {
+                        multiline: false
+                    }
+                },
+                y: {}
+
+            },
+            tooltip: {
+                format: {
+                    value: function (value) {
+                        return value + " ocurrencias";
+                    }
+                }
+            },
+            transition: {
+                duration: 500
+            }
+        });
+
+        // ── Consultar el backend y actualizar el gráfico ──
+        async function fetchDataAndUpdateChart() {
+            try {
+                const response = await fetch("/api/ranking?top_n=10");
+
+                if (!response.ok) {
+                    console.error("Error del servidor:", response.status);
+                    return;
+                }
+
+                const data = await response.json();
+
+                // Extraer categorías (palabras) y valores (cantidades)
+                const categorias = data.map(item => item.palabra);
+                const cantidades = ["Cantidad", ...data.map(item => item.cantidad)];
+
+                // Actualizar el gráfico con los nuevos datos
+                chart.load({
+                    columns: [cantidades],
+                    categories: categorias
+                });
+
+            } catch (error) {
+                console.error("No se pudo obtener el ranking:", error);
+            }
+        }
+
+        // Primera carga inmediata + polling cada 2 s
+        fetchDataAndUpdateChart();
+        setInterval(fetchDataAndUpdateChart, 2000);
+    </script>
+
+</body>
+
+</html>

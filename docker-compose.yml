@@ -1,0 +1,18 @@
+services:
+  miner:
+    build:
+      context: ./miner
+    volumes:
+      - ./shared_data:/app/shared_data
+    restart: on-failure
+
+  visualizer:
+    build:
+      context: ./visualizer
+    ports:
+      - "8000:8000"
+    volumes:
+        - ./shared_data:/app/shared_data
+    depends_on:
+      - miner
+    restart: unless-stopped
